@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alertiqo - Error Tracking for Modern Stacks</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        background: '#09090b', // Zinc 950
+                        surface: '#18181b',    // Zinc 900
+                        surfaceHighlight: '#27272a', // Zinc 800
+                        border: '#27272a',
+                        primary: '#a855f7',    // Purple 500
+                        primaryHover: '#9333ea', // Purple 600
+                        accent: '#22d3ee',     // Cyan 400
+                    },
+                    backgroundImage: {
+                        'grid-pattern': "linear-gradient(to right, #27272a 1px, transparent 1px), linear-gradient(to bottom, #27272a 1px, transparent 1px)",
+                        'glow-radial': 'radial-gradient(circle at center, rgba(168, 85, 247, 0.15) 0%, transparent 70%)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Utilities */
+        
+        .glass-nav {
+            background: rgba(9, 9, 11, 0.7);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .text-gradient {
+            background: linear-gradient(to right, #fff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .grid-bg {
+            background-size: 40px 40px;
+            mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+        }
+
+        /* Spotlight Effect */
+        .spotlight-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .spotlight-card::before {
+            content: '';
+            position: absolute;
+            background: radial-gradient(
+                800px circle at var(--mouse-x) var(--mouse-y),
+                rgba(168, 85, 247, 0.15),
+                transparent 40%
+            );
+            z-index: 3;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+        .spotlight-card:hover::before {
+            opacity: 1;
+        }
+
+        /* Terminal Window Controls */
+        .window-control {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* Custom Scrollbar for code blocks */
+        .code-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .code-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .code-scroll::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 3px;
+        }
+
+        /* Cursor blinking for typewriter */
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        /* Initial states for animation */
+        .reveal-text { opacity: 0; transform: translateY(20px); }
+        .feature-item { opacity: 0; transform: translateY(30px); }
+    </style>
+</head>
+<body class="bg-background text-zinc-50 overflow-x-hidden selection:bg-primary/30 selection:text-white">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass-nav transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-2 group cursor-pointer" id="logo-container">
+                <div class="w-8 h-8 rounded bg-primary flex items-center justify-center text-white font-bold font-display group-hover:bg-white group-hover:text-primary transition-colors">
+                    A
+                </div>
+                <span class="font-display font-bold text-xl tracking-tight">alertiqo</span>
+            </div>
+
+            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-400">
+                <a href="#" class="hover:text-white transition-colors">Documentation</a>
+                <a href="#" class="hover:text-white transition-colors">Integrations</a>
+                <a href="#" class="hover:text-white transition-colors">Pricing</a>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <a href="#" class="hidden sm:block text-sm font-medium text-zinc-300 hover:text-white transition-colors">Log in</a>
+                <a href="#" class="px-5 py-2.5 bg-white text-black text-sm font-bold rounded hover:bg-zinc-200 transition-all active:scale-[0.98] btn-hover-effect">
+                    Get Started
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative pt-32 pb-24 lg:pt-48 lg:pb-32 overflow-hidden perspective-container">
+        <!-- Background Elements -->
+        <div class="absolute inset-0 grid-bg opacity-10 pointer-events-none bg-grid-pattern"></div>
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-glow-radial opacity-40 blur-3xl -z-10 animate-pulse-slow"></div>
+
+        <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-16 items-center">
+            
+            <!-- Hero Content -->
+            <div class="max-w-2xl relative z-10">
+                <div class="reveal-text inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono text-primary mb-8">
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                    </span>
+                    v2.0 Now Available
+                </div>
+                
+                <h1 class="reveal-text font-display text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.1] mb-6 tracking-tight">
+                    Debug production <br>
+                    <span class="text-gradient">without the chaos.</span>
+                </h1>
+                
+                <p class="reveal-text text-lg text-zinc-400 mb-10 leading-relaxed max-w-lg">
+                    Full-stack error tracking that gives you the context you actually need. 
+                    Monitor PHP, Node.js, Python, and Go applications with zero latency overhead.
+                </p>
+                
+                <div class="reveal-text flex flex-col sm:flex-row gap-4">
+                    <button class="px-8 py-4 bg-primary text-white font-semibold rounded hover:bg-primaryHover transition-colors flex items-center justify-center gap-2 group btn-hover-effect">
+                        Start Tracking Free
+                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                    <button class="px-8 py-4 bg-surface border border-zinc-800 text-zinc-300 font-semibold rounded hover:bg-zinc-800 hover:text-white transition-colors flex items-center justify-center gap-2 btn-hover-effect">
+                        <i data-lucide="github" class="w-4 h-4"></i>
+                        Star on GitHub
+                    </button>
+                </div>
+                
+                <div class="reveal-text mt-10 flex items-center gap-4 text-sm text-zinc-500 font-mono">
+                    <div class="flex -space-x-2">
+                        <!-- Mock Avatars -->
+                        <div class="w-8 h-8 rounded-full bg-zinc-700 border-2 border-background"></div>
+                        <div class="w-8 h-8 rounded-full bg-zinc-600 border-2 border-background"></div>
+                        <div class="w-8 h-8 rounded-full bg-zinc-500 border-2 border-background"></div>
+                    </div>
+                    <p>Trusted by 2,000+ developers</p>
+                </div>
+            </div>
+
+            <!-- Hero Visual (Code/Terminal) -->
+            <div class="relative hidden lg:block perspective-1000 group hero-visual-container">
+                <!-- Abstract UI Card -->
+                <div id="hero-card" class="relative z-10 bg-[#0E0E10] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden transform-gpu" style="transform-style: preserve-3d;">
+                    
+                    <!-- Window Header -->
+                    <div class="flex items-center justify-between px-4 py-3 bg-[#18181B] border-b border-zinc-800">
+                        <div class="flex gap-2">
+                            <div class="window-control bg-red-500/20 border border-red-500/50"></div>
+                            <div class="window-control bg-yellow-500/20 border border-yellow-500/50"></div>
+                            <div class="window-control bg-green-500/20 border border-green-500/50"></div>
+                        </div>
+                        <div class="text-xs font-mono text-zinc-500">issue_#4291.log</div>
+                    </div>
+
+                    <!-- Terminal Content -->
+                    <div class="p-6 font-mono text-sm leading-relaxed">
+                        <div class="flex gap-4 mb-4 pb-4 border-b border-zinc-800/50">
+                            <div class="text-red-400 font-bold">Exception</div>
+                            <div class="text-zinc-400">Unhandled Promise Rejection</div>
+                            <div class="ml-auto text-zinc-600">2m ago</div>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <div class="flex">
+                                <span class="text-zinc-600 w-8 select-none">1</span>
+                                <span class="text-primary">async function</span> <span class="text-yellow-200">processPayment</span><span class="text-zinc-400">(user) {</span>
+                            </div>
+                            <div class="flex">
+                                <span class="text-zinc-600 w-8 select-none">2</span>
+                                <span class="text-zinc-400 pl-4">const gateway = </span><span class="text-blue-300">await</span> <span class="text-zinc-400">stripe.connect();</span>
+                            </div>
+                            <div class="flex bg-red-500/10 -mx-6 px-6 border-l-2 border-red-500 py-1">
+                                <span class="text-red-500 w-8 select-none">3</span>
+                                <span class="text-zinc-300 pl-4">throw new Error(<span class="text-red-300">'Gateway timeout'</span>);</span>
+                            </div>
+                            <div class="flex">
+                                <span class="text-zinc-600 w-8 select-none">4</span>
+                                <span class="text-zinc-400 pl-4">await gateway.charge(user.id);</span>
+                            </div>
+                            <div class="flex">
+                                <span class="text-zinc-600 w-8 select-none">5</span>
+                                <span class="text-zinc-400">}</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 p-3 bg-zinc-900 rounded border border-zinc-800 flex gap-3 items-center">
+                            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                            <span class="text-xs text-zinc-400">AI Analysis:</span>
+                            <span class="text-xs text-zinc-300">Timeout likely caused by unconfigured API key in prod env.</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Decorative Glow behind card -->
+                <div class="absolute inset-0 bg-primary opacity-20 blur-[80px] -z-10 translate-y-10"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Tech Stack Strip -->
+    <div class="border-y border-white/5 bg-white/[0.02]">
+        <div class="max-w-7xl mx-auto px-6 py-8">
+            <p class="text-center text-sm font-mono text-zinc-500 mb-6">INTEGRATES WITH YOUR FAVORITE STACK</p>
+            <div id="tech-stack" class="flex flex-wrap justify-center gap-8 md:gap-16 grayscale opacity-50 hover:opacity-100 transition-opacity duration-300">
+                <!-- Simple SVG Placeholders for logos -->
+                <span class="stack-item text-lg font-bold font-display text-zinc-300">PHP</span>
+                <span class="stack-item text-lg font-bold font-display text-zinc-300">Node.js</span>
+                <span class="stack-item text-lg font-bold font-display text-zinc-300">Python</span>
+                <span class="stack-item text-lg font-bold font-display text-zinc-300">Go</span>
+                <span class="stack-item text-lg font-bold font-display text-zinc-300">Ruby</span>
+                <span class="stack-item text-lg font-bold font-display text-zinc-300">Laravel</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Bento Grid -->
+    <section class="py-24 md:py-32 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="mb-16 md:mb-24 md:max-w-3xl">
+                <h2 class="font-display text-3xl md:text-5xl font-semibold mb-6">Everything you need to <br>track errors in real-time.</h2>
+                <p class="text-zinc-400 text-lg leading-relaxed">Stop digging through massive log files. Alertiqo groups similar errors, notifies you instantly via Slack/Discord, and shows you exactly which line of code broke.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="features-grid">
+                
+                <!-- Feature 1 (Large) -->
+                <div class="md:col-span-2 p-8 rounded-2xl bg-surface border border-zinc-800 spotlight-card feature-item relative group">
+                    <div class="relative z-10 pointer-events-none">
+                        <div class="w-12 h-12 rounded-lg bg-zinc-800 flex items-center justify-center mb-6 text-primary group-hover:scale-110 transition-transform duration-300">
+                            <i data-lucide="zap"></i>
+                        </div>
+                        <h3 class="font-display text-2xl font-semibold mb-3">Real-time Notifications</h3>
+                        <p class="text-zinc-400 max-w-sm">Get instant alerts via Slack, Email, Discord, or Webhooks immediately when an exception occurs in production.</p>
+                    </div>
+                    <div class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 opacity-50 hidden md:block pointer-events-none">
+                        <!-- Abstract notification UI -->
+                        <div class="w-64 bg-zinc-900 border border-zinc-700 rounded-lg p-3 shadow-xl transform rotate-6 group-hover:rotate-3 transition-transform duration-500 ease-out">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i data-lucide="slack" class="w-4 h-4 text-white"></i>
+                                <span class="text-xs font-bold text-white">New Alert</span>
+                            </div>
+                            <div class="h-2 w-3/4 bg-zinc-700 rounded mb-1"></div>
+                            <div class="h-2 w-1/2 bg-zinc-700 rounded"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="p-8 rounded-2xl bg-surface border border-zinc-800 spotlight-card feature-item group">
+                    <div class="pointer-events-none relative z-10">
+                        <div class="w-12 h-12 rounded-lg bg-zinc-800 flex items-center justify-center mb-6 text-accent group-hover:scale-110 transition-transform duration-300">
+                            <i data-lucide="layers"></i>
+                        </div>
+                        <h3 class="font-display text-2xl font-semibold mb-3">Full Stack Traces</h3>
+                        <p class="text-zinc-400">See the full lifecycle of a request. Breadcrumbs, environment variables, and request headers included.</p>
+                    </div>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="p-8 rounded-2xl bg-surface border border-zinc-800 spotlight-card feature-item group">
+                    <div class="pointer-events-none relative z-10">
+                        <div class="w-12 h-12 rounded-lg bg-zinc-800 flex items-center justify-center mb-6 text-green-400 group-hover:scale-110 transition-transform duration-300">
+                            <i data-lucide="shield-check"></i>
+                        </div>
+                        <h3 class="font-display text-2xl font-semibold mb-3">Privacy First</h3>
+                        <p class="text-zinc-400">We scrub PII automatically. Self-host option available for enterprise compliance requirements.</p>
+                    </div>
+                </div>
+
+                <!-- Feature 4 (Large) -->
+                <div class="md:col-span-2 p-8 rounded-2xl bg-surface border border-zinc-800 spotlight-card feature-item relative overflow-hidden group">
+                    <div class="relative z-10 flex flex-col h-full justify-between pointer-events-none">
+                        <div>
+                            <div class="w-12 h-12 rounded-lg bg-zinc-800 flex items-center justify-center mb-6 text-yellow-400 group-hover:scale-110 transition-transform duration-300">
+                                <i data-lucide="wand-2"></i>
+                            </div>
+                            <h3 class="font-display text-2xl font-semibold mb-3">AI-Powered Resolutions</h3>
+                            <p class="text-zinc-400 max-w-sm">Our AI analyzes the stack trace and suggests a code fix directly in the dashboard.</p>
+                        </div>
+                    </div>
+                    <!-- Decorative Code visual -->
+                    <div class="absolute -right-10 -bottom-10 w-80 h-40 bg-zinc-900 border border-zinc-700 rounded-xl p-4 opacity-50 font-mono text-xs text-zinc-500 overflow-hidden leading-relaxed group-hover:translate-y-[-10px] transition-transform duration-500">
+                         <span class="text-purple-400">try</span> {<br>
+                         &nbsp;&nbsp;connect();<br>
+                         } <span class="text-purple-400">catch</span> (e) {<br>
+                         &nbsp;&nbsp;<span class="text-green-400">// AI Suggestion:</span><br>
+                         &nbsp;&nbsp;<span class="text-green-400">// Add retry logic here</span><br>
+                         }
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Terminal Install -->
+    <section class="py-24 bg-zinc-900/50 border-y border-zinc-800">
+        <div class="max-w-6xl mx-auto px-6 flex flex-col lg:flex-row items-center gap-16">
+            
+            <div class="flex-1">
+                <h2 class="font-display text-3xl md:text-4xl font-semibold mb-6">Install in seconds.</h2>
+                <p class="text-zinc-400 mb-8 text-lg">Just two commands to get started. Alertiqo auto-detects your environment and instruments your application automatically.</p>
+                
+                <div class="flex flex-wrap gap-2 mb-8">
+                    <button class="px-4 py-2 bg-zinc-800 text-white rounded text-sm font-medium border border-zinc-700 hover:border-primary transition-colors">PHP</button>
+                    <button class="px-4 py-2 bg-transparent text-zinc-400 rounded text-sm font-medium border border-transparent hover:text-white transition-colors">Node.js</button>
+                    <button class="px-4 py-2 bg-transparent text-zinc-400 rounded text-sm font-medium border border-transparent hover:text-white transition-colors">Python</button>
+                    <button class="px-4 py-2 bg-transparent text-zinc-400 rounded text-sm font-medium border border-transparent hover:text-white transition-colors">Go</button>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex items-start gap-4">
+                        <div class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center shrink-0 text-sm font-mono border border-zinc-700">1</div>
+                        <div>
+                            <h4 class="font-semibold text-white mb-1">Install the SDK</h4>
+                            <p class="text-sm text-zinc-500">Available via Composer, NPM, Pip, or Go Modules.</p>
+                        </div>
+                    </div>
+                    <div class="h-8 w-px bg-zinc-800 ml-4"></div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center shrink-0 text-sm font-mono border border-zinc-700">2</div>
+                        <div>
+                            <h4 class="font-semibold text-white mb-1">Set Environment Variables</h4>
+                            <p class="text-sm text-zinc-500">Add your API key to your .env file.</p>
+                        </div>
+                    </div>
+                    <div class="h-8 w-px bg-zinc-800 ml-4"></div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 text-sm font-mono text-white">3</div>
+                        <div>
+                            <h4 class="font-semibold text-white mb-1">You're Live</h4>
+                            <p class="text-sm text-zinc-500">Errors will start appearing in your dashboard instantly.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full lg:w-[500px]" id="terminal-section">
+                <div class="bg-[#0c0c0e] rounded-xl border border-zinc-800 overflow-hidden shadow-2xl">
+                    <div class="flex items-center px-4 py-3 bg-zinc-900/50 border-b border-zinc-800 gap-2">
+                        <div class="w-3 h-3 rounded-full bg-[#FF5F56]"></div>
+                        <div class="w-3 h-3 rounded-full bg-[#FFBD2E]"></div>
+                        <div class="w-3 h-3 rounded-full bg-[#27C93F]"></div>
+                        <div class="ml-auto text-xs text-zinc-600 font-mono">bash</div>
+                    </div>
+                    <div class="p-6 font-mono text-sm overflow-x-auto code-scroll h-[280px]">
+                        <div id="typewriter-content"></div>
+                        <div id="cursor" class="w-2 h-5 bg-zinc-500 inline-block align-middle cursor-blink hidden"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Footer CTA -->
+    <footer class="py-24 border-t border-zinc-800 relative overflow-hidden">
+        <div class="absolute inset-0 bg-grid-pattern opacity-5"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-primary opacity-10 blur-[100px] pointer-events-none"></div>
+
+        <div class="max-w-3xl mx-auto px-6 text-center relative z-10">
+            <h2 class="font-display text-4xl md:text-5xl font-bold mb-6">Ready to fix broken code?</h2>
+            <p class="text-zinc-400 mb-10 text-lg">Join thousands of developers shipping cleaner code with Alertiqo. <br>Start for free, upgrade as you scale.</p>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button class="px-8 py-4 bg-white text-black font-bold rounded hover:bg-zinc-200 transition-all btn-hover-effect">
+                    Create Free Account
+                </button>
+                <button class="px-8 py-4 bg-transparent border border-zinc-700 text-white font-bold rounded hover:bg-zinc-800 transition-all btn-hover-effect">
+                    Read Documentation
+                </button>
+            </div>
+            
+            <p class="mt-12 text-sm text-zinc-600">
+                &copy; 2025 Alertiqo Inc. All rights reserved. <br>
+                <a href="#" class="hover:text-zinc-400 transition-colors">Privacy</a> • <a href="#" class="hover:text-zinc-400 transition-colors">Terms</a>
+            </p>
+        </div>
+    </footer>
+
+    <script type="module">
+        // Import Motion (Framer Motion for Vanilla JS)
+        import { animate, inView, stagger, spring } from "https://cdn.jsdelivr.net/npm/motion@10.18.0/+esm";
+
+        // Initialize Icons
+        lucide.createIcons();
+
+        // --- 1. Hero Animations (Staggered Fade In) ---
+        animate(
+            ".reveal-text", 
+            { opacity: [0, 1], y: [30, 0] },
+            { 
+                duration: 0.8, 
+                delay: stagger(0.1),
+                easing: [0.17, 0.55, 0.55, 1] 
+            }
+        );
+
+        // --- 2. Button Micro-interactions (Spring Scale) ---
+        const buttons = document.querySelectorAll('.btn-hover-effect');
+        buttons.forEach(btn => {
+            btn.addEventListener('mouseenter', () => {
+                animate(btn, { scale: 1.05 }, { type: spring, stiffness: 400, damping: 10 });
+            });
+            btn.addEventListener('mouseleave', () => {
+                animate(btn, { scale: 1 }, { type: spring, stiffness: 400, damping: 10 });
+            });
+            btn.addEventListener('mousedown', () => {
+                animate(btn, { scale: 0.95 }, { type: spring, stiffness: 400, damping: 10 });
+            });
+        });
+
+        // --- 3. Hero 3D Tilt Effect ---
+        const heroContainer = document.querySelector('.hero-visual-container');
+        const heroCard = document.getElementById('hero-card');
+
+        if (heroContainer && heroCard) {
+            heroContainer.addEventListener('mousemove', (e) => {
+                const rect = heroContainer.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // Calculate rotation (max 10deg)
+                const xRotation = ((y - rect.height / 2) / rect.height) * -10;
+                const yRotation = ((x - rect.width / 2) / rect.width) * 10;
+
+                animate(heroCard, {
+                    rotateX: xRotation,
+                    rotateY: yRotation,
+                    transformPerspective: 1000
+                }, { duration: 0.1 }); // Fast update for smoothness
+            });
+
+            heroContainer.addEventListener('mouseleave', () => {
+                animate(heroCard, {
+                    rotateX: -5,
+                    rotateY: -5,
+                }, { duration: 0.5, easing: "ease-out" }); // Return to base state
+            });
+        }
+
+        // --- 4. Bento Grid Reveal & Spotlight ---
+        // Staggered reveal when grid enters view
+        inView("#features-grid", (info) => {
+            animate(
+                ".feature-item", 
+                { opacity: [0, 1], y: [50, 0] }, 
+                { delay: stagger(0.1), duration: 0.6, easing: "ease-out" }
+            );
+        });
+
+        // Spotlight Logic (Mouse tracking)
+        const spotlightCards = document.querySelectorAll('.spotlight-card');
+        spotlightCards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+
+        // --- 5. Terminal Typewriter Effect ---
+        const lines = [
+            { text: "composer require hymns/alertiqo-client-php", type: "cmd" },
+            { text: "Installing dependencies...", type: "output" },
+            { text: "Package operations: 1 install, 0 updates", type: "output" },
+            { text: "- Installing hymns/alertiqo (v2.0.0)", type: "output" },
+            { text: "php artisan vendor:publish --tag=alertiqo-config", type: "cmd" },
+            { text: "Copied File [/config/alertiqo.php]", type: "output" },
+            { text: "Publishing complete.", type: "output" }
+        ];
+
+        let hasTyped = false;
+
+        inView("#terminal-section", () => {
+            if (hasTyped) return;
+            hasTyped = true;
+            
+            const container = document.getElementById("typewriter-content");
+            const cursor = document.getElementById("cursor");
+            cursor.classList.remove("hidden");
+
+            let lineIndex = 0;
+
+            async function typeLine() {
+                if (lineIndex >= lines.length) return;
+
+                const line = lines[lineIndex];
+                const div = document.createElement("div");
+                div.className = "mb-2 font-mono";
+                
+                if (line.type === "cmd") {
+                    div.innerHTML = `<span class="text-green-400">➜</span> <span class="text-blue-400">~</span> <span class="text-zinc-300"></span>`;
+                    container.appendChild(div);
+                    const span = div.querySelector(".text-zinc-300");
+                    
+                    // Type text char by char
+                    for (let i = 0; i < line.text.length; i++) {
+                        span.textContent += line.text[i];
+                        await new Promise(r => setTimeout(r, 20 + Math.random() * 30)); // Random typing speed
+                    }
+                } else {
+                    // Output appears instantly
+                    div.innerHTML = `<span class="text-zinc-500">${line.text}</span>`;
+                    container.appendChild(div);
+                    await new Promise(r => setTimeout(r, 100));
+                }
+
+                lineIndex++;
+                setTimeout(typeLine, 300); // Pause between lines
+            }
+
+            typeLine();
+        });
+
+    </script>
+</body>
+</html>
